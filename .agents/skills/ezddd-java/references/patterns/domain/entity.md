@@ -247,6 +247,29 @@ public class Task {
 
 **Rationale:** Encapsulation ensures all mutations go through Aggregate Root.
 
+<!-- @authority: read_only_entity_pattern | source: patterns/domain/read-only-entity.md -->
+
+### Rule 2.5: Package-Private Mutation Is Not the Whole Read-only Entity Pattern
+
+Package-private mutation methods prevent callers in other packages from invoking Entity mutations directly. This is required, but it is not sufficient when an Aggregate public method returns an internal Entity object.
+
+If an Aggregate needs to expose an internal child Entity or collection of child Entities, load `references/patterns/domain/read-only-entity.md` and generate a read-only interface/view.
+
+```java
+// WRONG: Aggregate leaks mutable child Entity object
+public ProductGoal getGoal() {
+    return goal;
+}
+
+// CORRECT: Aggregate returns the read-only boundary type
+public Optional<ReadOnlyProductGoal> getGoal() {
+    return Optional.ofNullable(goal)
+            .map(ReadOnlyProductGoalView::new);
+}
+```
+
+**Rationale:** Read-only Entity protects the Aggregate boundary; package-private mutation only protects method visibility.
+
 ### Rule 3: Identity-Based Equality
 
 **Entities are equal if their IDs are equal, regardless of other attributes.**

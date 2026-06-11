@@ -12,12 +12,37 @@
 | 1 | `"useCase"` + `"domainEvent"` | COMMAND |
 | 2 | `"query"` + `"projections"` | QUERY |
 | 3 | `"reactor"` + `"events"` | REACTOR |
+| 4 | `"readOnlyEntities"` | Supplement current COMMAND/QUERY generation |
 
 COMMAND sub-types (based on `method` field):
 - **Constructor**: `method` contains "constructor" → needs `aggregates[]`
 - **Method-call**: `method` contains "." → does NOT need `aggregates[]`
 
 > **`domainEvent` format**: accepts both string and array, normalize to array.
+
+---
+
+## Read-only Entity Supplement Fields
+
+Use `spec.readOnlyEntities[]` when a command/query spec needs a read-only Aggregate accessor for an internal child Entity.
+
+| JSON Field | Code Generation Target | Pattern File |
+|------------|----------------------|-------------|
+| `spec.readOnlyEntities[].implementation` | `proxy` preferred, `specialCase` explicit opt-in | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].entity` | Internal child Entity to protect | `patterns/domain/entity.md` |
+| `spec.readOnlyEntities[].readOnlyInterface` | `ReadOnly{Entity}.java` interface | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].readOnlyView` | `ReadOnly{Entity}View.java` proxy/view | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].readOnlyMethods[]` | Query methods exposed on read-only interface | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].aggregateAccessors[]` | Aggregate public accessor updates | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].aggregateAccessors[].name` | Accessor method name | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].aggregateAccessors[].returns` | Accessor return type, e.g. `Optional<ReadOnlyX>` | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].aggregateAccessors[].wraps` | Mutable Entity field/type wrapped by the read-only view | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].nestedReadOnlyEntities[]` | Nested Entity return conversions | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].collectionRules` | Unmodifiable read-only collection rules | `patterns/domain/read-only-entity.md` |
+| `spec.readOnlyEntities[].mapperMethods[]` | Mapper methods from read-only interface to DTO | `patterns/usecase/query.md` |
+| `spec.readOnlyEntities[].testScenarios[]` | Tests proving mutable Entity does not leak | `patterns/testing/usecase-test.md` |
+
+Load `patterns/domain/read-only-entity.md` before generating Aggregate accessors or mapper methods when this array exists.
 
 ---
 

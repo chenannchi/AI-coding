@@ -1287,6 +1287,49 @@ public void should_start_sprint_from_planned_state() {
 
 ---
 
+## READ-ONLY ENTITY PATTERN TESTS
+
+When a spec includes `readOnlyEntities[]`, generate focused tests that prove the Aggregate does not leak mutable child Entities.
+
+Minimum test cases:
+
+| Test | Assertion |
+|------|-----------|
+| `should_expose_child_entity_as_read_only_view` | Aggregate accessor return type is `ReadOnly{Entity}` / `Optional<ReadOnly{Entity}>` |
+| `should_not_return_mutable_child_entity_from_aggregate` | Returned object is not assignable to mutable `{Entity}` when proxy implementation is used |
+| `should_not_expose_mutation_methods_through_read_only_interface` | Read-only interface has no public mutation methods |
+| `should_return_unmodifiable_read_only_entity_collection` | Collection accessor cannot be modified |
+| `should_map_read_only_entity_to_dto` | Mapper accepts `ReadOnly{Entity}` and returns DTO |
+| `should_return_dto_from_query_use_case_not_domain_entity` | Query output wraps DTO, not Entity or Read-only Entity |
+
+Example domain-level test:
+
+```java
+@Test
+void should_expose_product_goal_as_read_only_view() {
+    Product product = productWithGoal();
+
+    Optional<ReadOnlyProductGoal> result = product.getGoal();
+
+    assertThat(result).isPresent();
+    assertThat(result.get()).isNotInstanceOf(ProductGoal.class);
+    assertThat(result.get().getTitle()).isEqualTo("Deliver product value");
+}
+```
+
+For interface-only compile-time checks, use reflection instead of attempting uncompilable calls:
+
+```java
+@Test
+void should_not_expose_mutation_methods_through_read_only_interface() {
+    assertThat(Arrays.stream(ReadOnlyProductGoal.class.getMethods())
+            .map(Method::getName))
+            .doesNotContain("rename", "reviseDescription", "markDeleted");
+}
+```
+
+---
+
 ## INTEGRATION WITH ORCHESTRATOR
 
 ```

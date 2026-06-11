@@ -41,5 +41,75 @@
         { "name": "state", "type": "ProductGoalState" }
       ]
     }
+  ],
+  "readOnlyEntities": [
+    {
+      "entity": "ProductGoal",
+      "implementation": "proxy",
+      "readOnlyInterface": "ReadOnlyProductGoal",
+      "readOnlyView": "ReadOnlyProductGoalView",
+      "readOnlyMethods": [
+        { "name": "getId", "returns": "ProductGoalId" },
+        { "name": "getTitle", "returns": "String" },
+        { "name": "getDescription", "returns": "String" },
+        {
+          "name": "getMetrics",
+          "returns": "List<GoalMetric>",
+          "collectionRule": "return List.copyOf(delegate.getMetrics()) because GoalMetric is a Value Object"
+        },
+        { "name": "getState", "returns": "ProductGoalState" }
+      ],
+      "aggregateAccessors": [
+        {
+          "owner": "Product",
+          "name": "getGoal",
+          "returns": "Optional<ReadOnlyProductGoal>",
+          "wraps": "goal",
+          "forbiddenReturnType": "Optional<ProductGoal>",
+          "implementationHint": "return Optional.ofNullable(goal).map(ReadOnlyProductGoalView::new);"
+        }
+      ],
+      "nestedReadOnlyEntities": [],
+      "collectionRules": {
+        "entityCollectionsMustReturn": "List<ReadOnlyXxx>",
+        "mustUseDefensiveCopy": true,
+        "valueObjectCollectionsMustReturnDefensiveCopy": true
+      },
+      "testScenarios": [
+        {
+          "name": "should_expose_product_goal_as_read_only_view",
+          "given": "Product has an internal ProductGoal after SetProductGoalUseCase executes",
+          "when": "Product.getGoal() is called",
+          "then": [
+            "The return type is Optional<ReadOnlyProductGoal>",
+            "The returned object is not a ProductGoal instance",
+            "The returned view exposes id, title, description, metrics, and state"
+          ]
+        },
+        {
+          "name": "should_not_expose_mutation_methods_through_read_only_interface",
+          "given": "ReadOnlyProductGoal interface exists",
+          "when": "public methods are inspected",
+          "then": [
+            "No mutation method such as reviseDescription, addMetric, or changeState is present"
+          ]
+        },
+        {
+          "name": "should_return_defensive_copy_for_goal_metrics",
+          "given": "ProductGoal has metrics",
+          "when": "ReadOnlyProductGoal.getMetrics() is called",
+          "then": [
+            "Returned metrics collection is a defensive copy",
+            "Caller cannot mutate ProductGoal.metrics through the returned collection"
+          ]
+        }
+      ],
+      "forbidden": [
+        "Do not return ProductGoal from Product public accessors",
+        "Do not expose ReadOnlyProductGoalView.delegate or unwrap()",
+        "Do not put mutation methods on ReadOnlyProductGoal",
+        "Do not return ReadOnlyProductGoal as use case output"
+      ]
+    }
   ]
 }

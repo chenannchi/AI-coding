@@ -569,6 +569,39 @@ public class Product extends EsAggregateRoot<ProductId, ProductEvents> {
 | Events | `apply()` creates NEW events | `super(domainEvents)` replays existing |
 | Postconditions | `ensure(...)` | None |
 
+<!-- @authority: read_only_entity_pattern | source: patterns/domain/read-only-entity.md -->
+
+### Rule 13: Aggregate Read-only Entity Accessors
+
+When an Aggregate public method exposes an internal child Entity or collection of child Entities, return a Read-only Entity view instead of the mutable Entity object.
+
+```java
+// WRONG: leaks mutable internal Entity
+public ProductGoal getGoal() {
+    return goal;
+}
+
+// CORRECT: wraps the internal Entity at the Aggregate boundary
+public Optional<ReadOnlyProductGoal> getGoal() {
+    return Optional.ofNullable(goal)
+            .map(ReadOnlyProductGoalView::new);
+}
+```
+
+For collections, map every child Entity to a read-only view and return an unmodifiable copy:
+
+```java
+public List<ReadOnlyProductGoal> getGoals() {
+    return List.copyOf(goals.stream()
+            .map(ReadOnlyProductGoalView::new)
+            .toList());
+}
+```
+
+If a getter returns only Value Objects, primitives, `String`, or immutable records, return a defensive copy when the value is a collection.
+
+**Rationale:** Aggregate Root must preserve invariants by preventing callers from bypassing commands, domain events, and `when()` handlers through a leaked child Entity reference.
+
 ---
 
 ## VERIFICATION CHECKPOINTS
@@ -599,6 +632,7 @@ Before writing any file:
 | Constructor | Uses `apply()` not direct assignment |
 | Events | Uses `DateProvider.now()` |
 | State changes | Only in `when()` methods |
+| Read-only accessors | Internal child Entity accessors return `ReadOnly{Entity}` view |
 
 ```
 IF ANY CHECK FAILS:
@@ -617,6 +651,10 @@ cd ${projectRoot} && mvn compile -q -pl :${module} 2>&1 | head -20
 # Verify no direct state assignment in constructor
 grep -n "this\.[a-z]* = " ${outputFile} | grep -v "when("
 # Should return empty (all assignments should be in when() methods)
+
+# If readOnlyEntities[] exists, verify mutable child Entity is not exposed
+grep -n "public .* ${ChildEntity} get" ${outputFile}
+# Should return empty; use ReadOnly${ChildEntity} instead
 ```
 
 ```

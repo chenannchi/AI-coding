@@ -31,7 +31,8 @@ JSON Spec Type Detection Rules:
 1. Has "useCase" + "domainEvent"   → COMMAND (create/delete/state-change)
 2. Has "query" + "projections"     → QUERY
 3. Has "reactor" + "events"        → REACTOR
-4. Has adapter/ path prefix        → NOT SUPPORTED (controller generated from UC)
+4. Has "readOnlyEntities[]"        → SUPPLEMENT current COMMAND/QUERY generation
+5. Has adapter/ path prefix        → NOT SUPPORTED (controller generated from UC)
 ```
 
 Read the spec file and extract:
@@ -90,6 +91,18 @@ LOAD: references/uc-executor/json-to-pattern-mapping.md
 
 This maps JSON spec fields to the pattern files and code generation targets.
 
+### Step 1.3 — Read Optional Read-only Entity Pattern
+
+```
+LOAD: references/patterns/domain/read-only-entity.md
+```
+
+Load this file when:
+- `spec.readOnlyEntities[]` exists
+- any Aggregate accessor would return an internal Entity or Entity collection
+
+Read-only Entity is a domain boundary pattern. It does not replace Query DTO rules.
+
 ---
 
 ## Phase 2: Code Generation (per Spec Type)
@@ -104,9 +117,11 @@ LOAD_PATTERNS:
   - references/patterns/domain/domain-event.md
   - references/patterns/domain/value-object.md (if spec has valueObjects[])
   - references/patterns/domain/entity.md (if spec has entities[])
+  - references/patterns/domain/read-only-entity.md (if spec has readOnlyEntities[])
 ```
 
 **SOURCE**: `spec.aggregates[]`, `spec.domainEvents[]`, `spec.entities[]`, `spec.valueObjects[]`, `spec.enums[]`
+**READ-ONLY SOURCE**: `spec.readOnlyEntities[]` for Aggregate accessors returning internal Entities
 
 **Field mapping**:
 - `spec.aggregates[0].attributes[]` → Aggregate fields
@@ -284,6 +299,7 @@ mvn test -Dtest={UseCase}ControllerIntegrationTest -q
 ```
 LOAD_PATTERNS:
   - references/patterns/usecase/query.md
+  - references/patterns/domain/read-only-entity.md (if spec has readOnlyEntities[])
 ```
 
 **SOURCE**: `spec.projections[]`, `spec.dataTransferObjects[]`
@@ -318,6 +334,10 @@ LOAD_PATTERNS:
 **CRITICAL**: Respect the `"location"` field in each mapper definition.
 Mappers belong in `usecase.port` package, NOT in `adapter` package.
 
+**Read-only Entity mapping**:
+- If mapper input is an Aggregate-owned child Entity, prefer the `ReadOnly{Entity}` interface as mapper input.
+- Query output still MUST be DTO wrapped in `CqrsOutput`; never return Read-only Entity as Query output.
+
 #### Step 4.4 — Generate Test
 
 ```
@@ -328,8 +348,6 @@ LOAD_PATTERNS:
 **SOURCE**: `spec.testScenarios[]`, `spec.testDataSetup`
 
 Same critical checks as Command test generation.
-
----
 
 ### ═══ REACTOR Path ═══
 

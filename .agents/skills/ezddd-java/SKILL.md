@@ -241,6 +241,8 @@ Multi-Model 模式由共用 dispatch 引擎驅動，支援兩種 prompt 策略�
 | **Query** | `query` + `projections` | Projection + Mapper + DTO + UseCase + Tests |
 | **Reactor** | `reactor` + `events` | Reactor Interface + Service + Inquiry + Tests |
 
+> **Read-only Entity** 不是獨立 UseCase 類型；若 spec 含 `readOnlyEntities[]`，在 COMMAND/QUERY 產碼時額外載入 `references/patterns/domain/read-only-entity.md`，產生 read-only interface/view、Aggregate accessor 與測試 hooks。
+
 **使用方式**：
 ```bash
 /execute-uc .dev/specs/product/usecase/create-product.json          # Command
@@ -285,6 +287,7 @@ Multi-Model 模式由共用 dispatch 引擎驅動，支援兩種 prompt 策略�
 |---------|---------|---------|
 | Aggregate Root | `references/patterns/domain/aggregate.md` | 建立或修改 Aggregate |
 | Entity | `references/patterns/domain/entity.md` | 建立子 Entity |
+| Read-only Entity | `references/patterns/domain/read-only-entity.md` | Aggregate 對外回傳內部 Entity 或 Entity collection |
 | Value Object | `references/patterns/domain/value-object.md` | 建立 Value Object |
 | Domain Event | `references/patterns/domain/domain-event.md` | 建立 Domain Events |
 
@@ -396,9 +399,10 @@ ezddd-java/
     │   ├── usecase-patterns.md           # UseCase 層模式
     │   └── testing-patterns.md           # 測試模式
     ├── patterns/                         # 詳細 Pattern 參考
-    │   ├── domain/                       # Domain 層 (4)
+    │   ├── domain/                       # Domain 層 (5)
     │   │   ├── aggregate.md
     │   │   ├── entity.md
+    │   │   ├── read-only-entity.md
     │   │   ├── value-object.md
     │   │   └── domain-event.md
     │   ├── usecase/                      # UseCase 層 (3)

@@ -211,6 +211,31 @@ topics:
       - file: "framework/ezapp-api.md"
         section: "2. Value Object 實作"
 
+  read_only_entity_pattern:
+    description: "Aggregate accessors that expose internal child Entities MUST return Read-only Entity views, not mutable Entity objects"
+    authority: "patterns/domain/read-only-entity.md"
+    authority_line_hint: null
+    canonical_pattern: "ReadOnly\\w+"
+    anti_pattern: null
+    severity: must
+    group: domain
+    dedup_strategy: marker
+    consumers:
+      - file: "../SKILL.md"
+        section: "Pattern 參考 > Domain Layer"
+      - file: "uc-executor/uc-workflow.md"
+        section: "Phase 1 / Phase 2 Pattern Loading"
+      - file: "uc-executor/json-to-pattern-mapping.md"
+        section: "Read-only Entity Supplement Fields"
+      - file: "patterns/domain/entity.md"
+        section: "Package-Private Mutation Methods"
+      - file: "patterns/domain/aggregate.md"
+        section: "Aggregate Read-only Entity Accessors"
+      - file: "patterns/usecase/query.md"
+        section: "Return DTO, NOT Domain Entity"
+      - file: "patterns/testing/usecase-test.md"
+        section: "Read-only Entity Pattern Tests"
+
   # ──────────────────────────────────────────────────────────────
   # Group: infrastructure
   # ──────────────────────────────────────────────────────────────

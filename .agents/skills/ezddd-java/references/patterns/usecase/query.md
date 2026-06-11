@@ -275,6 +275,38 @@ public interface GetProductUseCase extends Query<..., ProductDto> {  // Compilat
 
 **Rationale:** Domain entities should not leak outside the domain layer. Query Output must extend `CqrsOutput<T>` (CRTP). Projection interface is not constrained — it can return bare DTO.
 
+<!-- @authority: read_only_entity_pattern | source: patterns/domain/read-only-entity.md -->
+
+### Rule 5.5: Read-only Entity Is a Domain Boundary, Not Query Output
+
+If a Query needs data from an Aggregate-owned child Entity, the Aggregate may expose that child through a Read-only Entity view. The mapper may accept the read-only interface, but the Query output must still be DTO wrapped in `CqrsOutput`.
+
+```java
+// ✅ CORRECT: mapper consumes read-only domain boundary type
+public final class ProductMapper {
+    public static ProductGoalDto toDto(ReadOnlyProductGoal productGoal) {
+        return new ProductGoalDto(
+                productGoal.getId().value(),
+                productGoal.getTitle(),
+                productGoal.getDescription()
+        );
+    }
+}
+
+// ✅ CORRECT: Query output wraps DTO
+public interface GetProductUseCase extends Query<GetProductInput, GetProductOutput> {
+    class GetProductOutput extends CqrsOutput<GetProductOutput> {
+        private ProductGoalDto goal;
+    }
+}
+
+// ❌ WRONG: Read-only Entity is still a domain type, not a Query output
+public interface GetProductUseCase extends Query<GetProductInput, ReadOnlyProductGoal> {
+}
+```
+
+**Rationale:** Read-only Entity prevents Aggregate boundary leaks; DTO prevents domain model leaks across usecase/API boundaries.
+
 ### Rule 6: No @Service or @Repository Annotations
 
 > **Shared Rule** — See `references/rules/usecase-patterns.md` § No @Service or @Component Annotation
@@ -559,6 +591,7 @@ Before writing any file:
 | Extends Query | Interface extends `Query<Input, Output>` |
 | Uses Projection | Service injects Projection, not Repository |
 | Returns DTO | Output is DTO, not domain entity |
+| Read-only Entity boundary | Mapper may consume `ReadOnly{Entity}`, Query output still DTO |
 | No @Service | Service has no Spring annotations |
 | No @Repository | JPA Projection has no @Repository |
 
@@ -587,6 +620,10 @@ grep "Repository<" ${serviceFile}
 # Verify extends Query
 grep "extends Query<" ${useCaseFile}
 # Should return the interface declaration
+
+# Verify Query output does not use ReadOnly domain types
+grep "extends Query<.*ReadOnly" ${useCaseFile}
+# Should return empty
 ```
 
 ```

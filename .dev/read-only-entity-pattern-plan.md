@@ -54,35 +54,45 @@ PDF 提到 Read-only Entity Pattern 至少有兩種實作方式：
 原因：
 
 - 比 inheritance 更不容易把 mutable Entity 本體暴露出去。
-- 比單純 `DefinitionOfDone implements ReadOnlyDefinitionOfDone` 更貼近 PDF 的「外部拿到 read-only version」。
+- 比單純 `ProductGoal implements ReadOnlyProductGoal` 更能展示「外部拿到 read-only view，而不是 mutable entity 本體」。
 - 比較容易用測試證明 Aggregate 回傳的不是 mutable entity 本體。
 
 建議結構：
 
 ```java
-public interface ReadOnlyDefinitionOfDone {
-    DefinitionOfDoneId getId();
-    String getName();
-    String getCriteria();
+public interface ReadOnlyProductGoal {
+    ProductGoalId getId();
+    String getTitle();
+    String getDescription();
+    List<GoalMetric> getMetrics();
+    ProductGoalState getState();
 }
 
-final class ReadOnlyDefinitionOfDoneView implements ReadOnlyDefinitionOfDone {
-    private final DefinitionOfDone delegate;
+final class ReadOnlyProductGoalView implements ReadOnlyProductGoal {
+    private final ProductGoal delegate;
 
-    ReadOnlyDefinitionOfDoneView(DefinitionOfDone delegate) {
+    ReadOnlyProductGoalView(ProductGoal delegate) {
         this.delegate = Objects.requireNonNull(delegate);
     }
 
-    public DefinitionOfDoneId getId() {
+    public ProductGoalId getId() {
         return delegate.getId();
     }
 
-    public String getName() {
-        return delegate.getName();
+    public String getTitle() {
+        return delegate.getTitle();
     }
 
-    public String getCriteria() {
-        return delegate.getCriteria();
+    public String getDescription() {
+        return delegate.getDescription();
+    }
+
+    public List<GoalMetric> getMetrics() {
+        return List.copyOf(delegate.getMetrics());
+    }
+
+    public ProductGoalState getState() {
+        return delegate.getState();
     }
 }
 ```
@@ -90,9 +100,9 @@ final class ReadOnlyDefinitionOfDoneView implements ReadOnlyDefinitionOfDone {
 Aggregate 對外回傳：
 
 ```java
-public Optional<ReadOnlyDefinitionOfDone> getDefinitionOfDone() {
-    return Optional.ofNullable(definitionOfDone)
-            .map(ReadOnlyDefinitionOfDoneView::new);
+public Optional<ReadOnlyProductGoal> getGoal() {
+    return Optional.ofNullable(goal)
+            .map(ReadOnlyProductGoalView::new);
 }
 ```
 
@@ -119,81 +129,80 @@ public Optional<ReadOnlyDefinitionOfDone> getDefinitionOfDone() {
 建議案例：
 
 - Aggregate: `Product`
-- Internal Entity: `DefinitionOfDone`
-- Read-only Interface: `ReadOnlyDefinitionOfDone`
-- Read-only View: `ReadOnlyDefinitionOfDoneView`
-- Use Case: `GetProduct` 或 `GetProductDefinitionOfDone`
-- Output: DTO，例如 `ProductDto` / `DefinitionOfDoneDto`
+- Internal Entity: `ProductGoal`
+- Read-only Interface: `ReadOnlyProductGoal`
+- Read-only View: `ReadOnlyProductGoalView`
+- Use Case: `SetProductGoal`
+- Output: `CqrsOutput`；read-only entity 透過 Aggregate accessor 與測試展示，不作為 use case output
 
 原因：
 
 - 專案已經有 product 相關 JSON specs。
-- `DefinitionOfDone` 很適合展示「內部可變，但對外只讀」。
-- Query 最後仍轉 DTO，符合現有 `query.md` 規範。
+- `set-product-goal.json` 會真的建立/更新 Product 內部的 `ProductGoal`。
+- `ProductGoal` 是既有 use case spec 中明確定義的 child Entity，適合展示「內部可變，但對外只讀」。
+- Command use case 最後仍回 `CqrsOutput`，read-only entity 不作為 API / Query output。
 
 ## 階段 1：補 Read-only Entity Skill
 
-- [ ] 閱讀 `Read-only Entities.pdf`，整理與本專案相關的 pattern 內容。
-- [ ] 在 `AUTHORITY-REGISTRY.yaml` 註冊新的 authority topic，例如 `read_only_entity_pattern`。
-- [ ] 新增 `.agents/skills/ezddd-java/references/patterns/domain/read-only-entity.md`。
-- [ ] 在 `read-only-entity.md` 定義適用時機：Aggregate 對外回傳內部 Entity 或 Entity collection。
-- [ ] 在 `read-only-entity.md` 明確列出 PDF 的兩種實作方式：Special Case / inheritance、Proxy / composition。
-- [ ] 在 `read-only-entity.md` 指定本專案優先採用 Proxy / composition + read-only interface。
-- [ ] 在 `read-only-entity.md` 補上 Aggregate getter 必須轉成 read-only version 的規則。
-- [ ] 在 `read-only-entity.md` 補上 nested entity 也要轉成 read-only version 的規則。
-- [ ] 在 `read-only-entity.md` 補上 entity collection 要 map 成 read-only collection 並使用 defensive copy 的規則。
-- [ ] 在 `read-only-entity.md` 補上 mapper / DTO 邊界規則。
-- [ ] 在 `read-only-entity.md` 補上禁止事項與檢查清單。
+- [x] 閱讀 `Read-only Entities.pdf`，整理與本專案相關的 pattern 內容。
+- [x] 在 `AUTHORITY-REGISTRY.yaml` 註冊新的 authority topic，例如 `read_only_entity_pattern`。
+- [x] 新增 `.agents/skills/ezddd-java/references/patterns/domain/read-only-entity.md`。
+- [x] 在 `read-only-entity.md` 定義適用時機：Aggregate 對外回傳內部 Entity 或 Entity collection。
+- [x] 在 `read-only-entity.md` 明確列出 PDF 的兩種實作方式：Special Case / inheritance、Proxy / composition。
+- [x] 在 `read-only-entity.md` 指定本專案優先採用 Proxy / composition + read-only interface。
+- [x] 在 `read-only-entity.md` 補上 Aggregate getter 必須轉成 read-only version 的規則。
+- [x] 在 `read-only-entity.md` 補上 nested entity 也要轉成 read-only version 的規則。
+- [x] 在 `read-only-entity.md` 補上 entity collection 要 map 成 read-only collection 並使用 defensive copy 的規則。
+- [x] 在 `read-only-entity.md` 補上 mapper / DTO 邊界規則。
+- [x] 在 `read-only-entity.md` 補上禁止事項與檢查清單。
 
 ## 階段 2：同步既有 Skill 索引與 Pattern
 
-- [ ] 更新 `.agents/skills/ezddd-java/SKILL.md` 的 Domain Layer pattern 表格，加入 Read-only Entity。
-- [ ] 更新 `.agents/skills/ezddd-java/references/uc-executor/uc-workflow.md`，讓相關流程會載入 `read-only-entity.md`。
-- [ ] 更新 `.agents/skills/ezddd-java/references/uc-executor/json-to-pattern-mapping.md`，加入 read-only entity spec 欄位對應。
-- [ ] 更新 `entity.md`，補充 mutable entity 仍維持 package-private mutation methods，但這不等於完整的 Read-only Entity Pattern。
-- [ ] 更新 `aggregate.md`，補充 Aggregate 對外 getter 應回傳 read-only view，而不是 mutable entity 本體。
-- [ ] 更新 `query.md`，補充 Query 最終仍回 DTO，read-only entity 只作為 domain 到 mapper 的安全邊界。
-- [ ] 視需要更新 `usecase-test.md`，補上 read-only entity 測試驗證模式。
+- [x] 更新 `.agents/skills/ezddd-java/SKILL.md` 的 Domain Layer pattern 表格，加入 Read-only Entity。
+- [x] 更新 `.agents/skills/ezddd-java/references/uc-executor/uc-workflow.md`，讓相關流程會載入 `read-only-entity.md`。
+- [x] 更新 `.agents/skills/ezddd-java/references/uc-executor/json-to-pattern-mapping.md`，加入 read-only entity spec 欄位對應。
+- [x] 更新 `entity.md`，補充 mutable entity 仍維持 package-private mutation methods，但這不等於完整的 Read-only Entity Pattern。
+- [x] 更新 `aggregate.md`，補充 Aggregate 對外 getter 應回傳 read-only view，而不是 mutable entity 本體。
+- [x] 更新 `query.md`，補充 Query 最終仍回 DTO，read-only entity 只作為 domain 到 mapper 的安全邊界。
+- [x] 視需要更新 `usecase-test.md`，補上 read-only entity 測試驗證模式。
 
-## 階段 3：補 JSON Spec
+## 階段 3：更新展示用 Use Case JSON Spec
 
-- [ ] 新增 `.dev/specs/product/entity/read-only-definition-of-done.json` 或類似檔案。
-- [ ] Spec 要描述目標 aggregate：`Product`。
-- [ ] Spec 要描述目標 entity：`DefinitionOfDone`。
-- [ ] Spec 要描述實作方式：`proxy`。
-- [ ] Spec 要列出 read-only methods。
-- [ ] Spec 要描述 Aggregate getter 回傳型別，例如 `Optional<ReadOnlyDefinitionOfDone>`。
-- [ ] Spec 要描述 nested entity / collection 的轉換規則，即使本示範先沒有 nested entity，也要讓 skill 知道規則存在。
-- [ ] Spec 要描述測試情境。
+- [x] 在 `.dev/specs/product/usecase/set-product-goal.json` 加入 `readOnlyEntities[]`。
+- [x] Spec 要描述目標 aggregate：`Product`。
+- [x] Spec 要描述目標 entity：`ProductGoal`。
+- [x] Spec 要描述實作方式：`proxy`。
+- [x] Spec 要列出 read-only methods。
+- [x] Spec 要描述 Aggregate getter 回傳型別，例如 `Optional<ReadOnlyProductGoal>`。
+- [x] Spec 要描述 nested entity / collection 的轉換規則，即使本示範先沒有 nested entity，也要讓 skill 知道規則存在。
+- [x] Spec 要描述測試情境。
 
 建議 spec 內容至少包含：
 
 ```json
 {
-  "pattern": "readOnlyEntity",
-  "implementation": "proxy",
-  "aggregate": "Product",
-  "entity": "DefinitionOfDone",
-  "readOnlyInterface": "ReadOnlyDefinitionOfDone",
-  "readOnlyView": "ReadOnlyDefinitionOfDoneView",
-  "readOnlyMethods": [
-    "getId",
-    "getName",
-    "getCriteria",
-    "getNote",
-    "getDefinedAt"
-  ],
-  "aggregateAccessors": [
+  "readOnlyEntities": [
     {
-      "name": "getDefinitionOfDone",
-      "returns": "Optional<ReadOnlyDefinitionOfDone>",
-      "wraps": "DefinitionOfDone"
+      "entity": "ProductGoal",
+      "implementation": "proxy",
+      "readOnlyInterface": "ReadOnlyProductGoal",
+      "readOnlyView": "ReadOnlyProductGoalView",
+      "readOnlyMethods": [
+        "getId",
+        "getTitle",
+        "getDescription",
+        "getMetrics",
+        "getState"
+      ],
+      "aggregateAccessors": [
+        {
+          "name": "getGoal",
+          "returns": "Optional<ReadOnlyProductGoal>",
+          "wraps": "goal"
+        }
+      ]
     }
-  ],
-  "collectionRules": {
-    "entityCollectionsMustReturn": "List<ReadOnlyXxx>",
-    "mustUseDefensiveCopy": true
-  }
+  ]
 }
 ```
 
@@ -204,25 +213,22 @@ public Optional<ReadOnlyDefinitionOfDone> getDefinitionOfDone() {
 建議生成前使用明確指令：
 
 ```text
-請根據更新後的 read-only-entity.md 與 .dev/specs/product/entity/read-only-definition-of-done.json，
-產生最小可展示的 Product / DefinitionOfDone / ReadOnlyDefinitionOfDone /
-ReadOnlyDefinitionOfDoneView / GetProduct use case / mapper / test。
+請根據更新後的 read-only-entity.md 與 .dev/specs/product/usecase/set-product-goal.json，
+產生最小可展示的 Product / ProductGoal / ReadOnlyProductGoal /
+ReadOnlyProductGoalView / SetProductGoal use case / test。
 不要產完整專案，不要產 controller，不要產 outbox infrastructure。
 ```
 
 預期最小產物：
 
-- [ ] `src/main/java/.../product/entity/ReadOnlyDefinitionOfDone.java`
-- [ ] `src/main/java/.../product/entity/ReadOnlyDefinitionOfDoneView.java`
-- [ ] `src/main/java/.../product/entity/DefinitionOfDone.java`
+- [ ] `src/main/java/.../product/entity/ReadOnlyProductGoal.java`
+- [ ] `src/main/java/.../product/entity/ReadOnlyProductGoalView.java`
+- [ ] `src/main/java/.../product/entity/ProductGoal.java`
 - [ ] `src/main/java/.../product/entity/Product.java`
-- [ ] `src/main/java/.../product/usecase/port/DefinitionOfDoneDto.java`
-- [ ] `src/main/java/.../product/usecase/port/ProductDto.java`
-- [ ] `src/main/java/.../product/usecase/port/ProductMapper.java`
-- [ ] `src/main/java/.../product/usecase/port/in/GetProductUseCase.java`
-- [ ] `src/main/java/.../product/usecase/service/GetProductService.java`
+- [ ] `src/main/java/.../product/usecase/port/in/SetProductGoalUseCase.java`
+- [ ] `src/main/java/.../product/usecase/service/SetProductGoalService.java`
 - [ ] `src/test/java/.../product/entity/ProductReadOnlyEntityTest.java`
-- [ ] `src/test/java/.../product/usecase/service/GetProductServiceTest.java`
+- [ ] `src/test/java/.../product/usecase/service/SetProductGoalServiceTest.java`
 
 ## 階段 5：測試與驗證
 
@@ -230,10 +236,10 @@ ReadOnlyDefinitionOfDoneView / GetProduct use case / mapper / test。
 
 必要驗證：
 
-- [ ] `Product.getDefinitionOfDone()` 回傳 `ReadOnlyDefinitionOfDone` 或 `Optional<ReadOnlyDefinitionOfDone>`。
-- [ ] `Product.getDefinitionOfDone()` 回傳的是 read-only view，不是 `DefinitionOfDone` mutable entity 本體。
+- [ ] `Product.getGoal()` 回傳 `ReadOnlyProductGoal` 或 `Optional<ReadOnlyProductGoal>`。
+- [ ] `Product.getGoal()` 回傳的是 read-only view，不是 `ProductGoal` mutable entity 本體。
 - [ ] 外部 caller 不能透過 read-only type 呼叫 mutation methods。
-- [ ] `DefinitionOfDone` 的 mutation methods 不是 public，符合既有 entity pattern。
+- [ ] `ProductGoal` 的 mutation methods 不是 public，符合既有 entity pattern。
 - [ ] 若有 nested entity getter，必須回傳 nested read-only view。
 - [ ] 若有 collection getter，回傳 `List<ReadOnlyXxx>` 並 defensive copy。
 - [ ] Mapper 可以從 read-only interface 轉成 DTO。
@@ -241,10 +247,10 @@ ReadOnlyDefinitionOfDoneView / GetProduct use case / mapper / test。
 
 建議測試名稱：
 
-- [ ] `should_expose_definition_of_done_as_read_only_view`
-- [ ] `should_not_return_mutable_definition_of_done_from_product`
+- [ ] `should_expose_product_goal_as_read_only_view`
+- [ ] `should_not_return_mutable_product_goal_from_product`
 - [ ] `should_not_expose_mutation_methods_through_read_only_interface`
-- [ ] `should_map_read_only_definition_of_done_to_dto`
+- [ ] `should_map_read_only_product_goal_to_dto`
 - [ ] `should_return_dto_from_query_use_case_not_domain_entity`
 
 如果示範 collection：
